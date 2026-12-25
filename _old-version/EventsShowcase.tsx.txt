@@ -1,0 +1,134 @@
+"use client";
+import * as React from "react";
+import Link from "next/link";
+import { motion } from "motion/react";
+import { ArrowRight, CalendarDays, ChevronLeft, ChevronRight, MapPin } from "lucide-react";
+import { CoverArt } from "@/components/CoverArt";
+import { LiftCard, RecapCard, SeatMeter, ZoomThumb } from "@/components/events/EventCard";
+import { BookmarkRibbon } from "@/components/motion/BookmarkRibbon";
+import { TactileButton } from "@/components/motion/TactileButton";
+import { Badge } from "@/components/ui/badge";
+import { SectionHeading } from "@/components/ui/card";
+import { useEvents } from "@/hooks/useEvents";
+import { useSceneSection } from "@/hooks/useSceneSection";
+import { DRAG_ELASTIC, springs } from "@/lib/motion";
+import { formatDate, formatTime } from "@/lib/utils";
+import { useUIStore } from "@/store/useUIStore";
+import type { CisEvent } from "@/types";
+
+export function FeaturedEventBanner({ event }: { event: CisEvent }) {
+  const openRegistration = useUIStore((s) => s.openRegistration);
+  return (
+    <LiftCard className="grid overflow-hidden md:grid-cols-[1.15fr_1fr]">
+      <BookmarkRibbon eventId={event.id} title={event.title} />
+      <ZoomThumb className="aspect-[16/10] md:aspect-auto md:min-h-[360px]">
+        <CoverArt seed={event.coverSeed} category={event.category} src={event.coverImage} />
+      </ZoomThumb>
+      <div className="flex flex-col p-6 sm:p-8">
+        <div className="flex flex-wrap gap-2">
+          <Badge tone="amber">Featured</Badge>
+          <Badge tone="cobalt">{event.category}</Badge>
+        </div>
+        <h3 className="mt-4 text-3xl font-bold leading-tight text-ink">{event.title}</h3>
+        <p className="mt-2 text-ink-soft">{event.tagline}</p>
+        <div className="mt-5 space-y-2 text-sm text-ink-soft">
+          <p className="flex items-center gap-2"><CalendarDays className="size-4 text-azure" /> <span className="font-mono">{formatDate(event.startsAt)} · {formatTime(event.startsAt)} IST</span></p>
+          <p className="flex items-center gap-2"><MapPin className="size-4 text-azure" /> {event.venue}</p>
+        </div>
+        <SeatMeter event={event} className="mt-6" />
+        <div className="mt-auto flex flex-wrap gap-3 pt-6">
+          <TactileButton magnetic size="lg" onClick={() => openRegistration(event)}>Register Now</TactileButton>
+          <TactileButton size="lg" variant="secondary" href={`/events/${event.slug}`}>Event details</TactileButton>
+        </div>
+      </div>
+    </LiftCard>
+  );
+}
+
+/** Recent events carousel with drag + rubber-band edges (Edge Resistance 15). */
+export function RecentCarousel({ events }: { events: CisEvent[] }) {
+  const outer = React.useRef<HTMLDivElement>(null);
+  const track = React.useRef<HTMLDivElement>(null);
+  const [limit, setLimit] = React.useState(0);
+  const [x, setX] = React.useState(0);
+  const dragged = React.useRef(false);
+
+  React.useEffect(() => {
+    const measure = () => {
+      if (outer.current && track.current) setLimit(Math.min(0, outer.current.offsetWidth - track.current.scrollWidth));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    if (outer.current) ro.observe(outer.current);
+    return () => ro.disconnect();
+  }, [events.length]);
+
+  const page = (dir: 1 | -1) => setX((cur) => Math.max(limit, Math.min(0, cur - dir * 340)));
+
+  return (
+    <div>
+      <div className="mb-5 flex justify-end gap-2">
+        <button aria-label="Previous recaps" onClick={() => page(-1)} className="glass grid size-11 place-items-center rounded-full text-cobalt disabled:opacity-40" disabled={x >= 0}>
+          <ChevronLeft className="size-5" />
+        </button>
+        <button aria-label="Next recaps" onClick={() => page(1)} className="glass grid size-11 place-items-center rounded-full text-cobalt disabled:opacity-40" disabled={x <= limit}>
+          <ChevronRight className="size-5" />
+        </button>
+      </div>
+      <div ref={outer} className="-mx-5 overflow-hidden px-5 py-3 sm:mx-0 sm:px-0">
+        <motion.div
+          ref={track}
+          className="flex w-max cursor-grab gap-5 active:cursor-grabbing"
+          drag="x"
+          dragConstraints={{ left: limit, right: 0 }}
+          dragElastic={DRAG_ELASTIC}
+          dragTransition={{ bounceStiffness: 300, bounceDamping: 24, power: 0.25 }}
+          animate={{ x }}
+          transition={springs.settle}
+          onDragStart={() => (dragged.current = true)}
+          onDragEnd={(_, info) => {
+            setX((cur) => Math.max(limit, Math.min(0, cur + info.offset.x + info.velocity.x * 0.2)));
+            setTimeout(() => (dragged.current = false), 50);
+          }}
+          onClickCapture={(e) => {
+            if (dragged.current) {
+              e.preventDefault();
+              e.stopPropagation();
+            }
+          }}
+        >
+          {events.map((e) => (
+            <div key={e.id} className="w-[300px] shrink-0 sm:w-[340px]" draggable={false}>
+              <RecapCard event={e} />
+            </div>
+          ))}
+        </motion.div>
+      </div>
+    </div>
+  );
+}
+
+export function EventsShowcase() {
+  const ref = useSceneSection<HTMLElement>(2);
+  const { events } = useEvents();
+  const upcoming = events.filter((e) => e.status === "upcoming");
+  const featured = upcoming.find((e) => e.featured) ?? upcoming[0];
+  const past = events.filter((e) => e.status === "past").sort((a, b) => +new Date(b.startsAt) - +new Date(a.startsAt));
+
+  return (
+    <section ref={ref} className="mx-auto max-w-6xl px-5 py-24 sm:px-6">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <SectionHeading eyebrow="Featured event" title="Don't miss what's next" />
+        <Link href="/events" className="flex items-center gap-1 text-sm font-semibold text-cobalt hover:underline">
+          All events <ArrowRight className="size-4" />
+        </Link>
+      </div>
+      {featured && <div className="mt-10"><FeaturedEventBanner event={featured} /></div>}
+
+      <div className="mt-24">
+        <SectionHeading eyebrow="Recent highlights" title="Recaps from the community" description="Drag, swipe or use the arrows to browse." />
+        <div className="mt-6"><RecentCarousel events={past} /></div>
+      </div>
+    </section>
+  );
+}

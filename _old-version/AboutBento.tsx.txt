@@ -1,0 +1,99 @@
+"use client";
+import * as React from "react";
+import { motion, useReducedMotion } from "motion/react";
+import { BrainCircuit, Dna, Rocket, Waves } from "lucide-react";
+import { SectionHeading } from "@/components/ui/card";
+import { ImpactChart } from "@/components/motion/ImpactChart";
+import { MeterFill } from "@/components/motion/MeterFill";
+import { impactSeries, milestones } from "@/data/seed";
+import { useSceneSection } from "@/hooks/useSceneSection";
+import { cardLift, fadeUp, springs } from "@/lib/motion";
+import { cn } from "@/lib/utils";
+
+const pillars = [
+  { title: "Neural Networks", body: "From perceptrons to transformers: reading groups, model-building sprints and GPU-backed labs.", Icon: BrainCircuit, span: "md:col-span-2", accent: "from-cobalt to-azure" },
+  { title: "Fuzzy Systems", body: "Reasoning with uncertainty: fuzzy controllers for robots, drones and smart campuses.", Icon: Waves, span: "", accent: "from-azure to-sky-400" },
+  { title: "Evolutionary Computation", body: "Genetic algorithms, swarms and neuro-evolution that search where gradients can't.", Icon: Dna, span: "", accent: "from-amber to-orange-400" },
+  { title: "Student Innovation", body: "Hackathons, research mentorship and open-source projects that ship.", Icon: Rocket, span: "md:col-span-2", accent: "from-cobalt to-amber" },
+];
+
+/** Bento card with a pointer-following spotlight and Card Lift. */
+function BentoCard({ className, children }: { className?: string; children: React.ReactNode }) {
+  const reduce = useReducedMotion();
+  return (
+    <motion.div
+      variants={fadeUp}
+      whileHover={reduce ? undefined : cardLift}
+      transition={springs.lift}
+      onPointerMove={(e) => {
+        const r = e.currentTarget.getBoundingClientRect();
+        e.currentTarget.style.setProperty("--mx", `${e.clientX - r.left}px`);
+        e.currentTarget.style.setProperty("--my", `${e.clientY - r.top}px`);
+        e.currentTarget.style.setProperty("--spot", "1");
+      }}
+      onPointerLeave={(e) => e.currentTarget.style.setProperty("--spot", "0")}
+      className={cn("glass spotlight rounded-3xl p-6 transition-[box-shadow,border-color] duration-300 hover:border-azure/40 hover:shadow-[var(--shadow-lift)]", className)}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+export function AboutBento() {
+  const ref = useSceneSection<HTMLElement>(1);
+  return (
+    <section ref={ref} id="about" className="mx-auto max-w-6xl scroll-mt-28 px-5 py-24 sm:px-6">
+      <SectionHeading
+        eyebrow="About CIS"
+        title={<>Four pillars of <span className="text-gradient">computational intelligence</span></>}
+        description="IEEE CIS is the global home for nature-inspired computing. Our chapter turns those ideas into things students can build, test and ship."
+      />
+      <motion.div
+        className="mt-12 grid gap-4 md:grid-cols-3"
+        initial="hidden"
+        whileInView="show"
+        viewport={{ once: true, margin: "-80px" }}
+        variants={{ hidden: {}, show: { transition: { staggerChildren: 0.08 } } }}
+      >
+        {pillars.map(({ title, body, Icon, span, accent }) => (
+          <BentoCard key={title} className={span}>
+            <span className={cn("grid size-12 place-items-center rounded-2xl bg-gradient-to-br text-white shadow-lg", accent)}>
+              <Icon className="size-6" />
+            </span>
+            <h3 className="mt-5 text-xl font-bold text-ink">{title}</h3>
+            <p className="mt-2 text-sm leading-relaxed text-ink-soft">{body}</p>
+          </BentoCard>
+        ))}
+
+        <BentoCard className="md:col-span-2">
+          <div className="flex flex-wrap items-end justify-between gap-2">
+            <div>
+              <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-azure">Community impact</p>
+              <h3 className="mt-1 text-xl font-bold text-ink">Event turnout by semester</h3>
+            </div>
+            <p className="text-xs text-ink-muted">Hover a bar · * projected</p>
+          </div>
+          <div className="mt-6">
+            <ImpactChart data={impactSeries} />
+          </div>
+        </BentoCard>
+
+        <BentoCard>
+          <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-azure">Milestones</p>
+          <h3 className="mt-1 text-xl font-bold text-ink">2027 goals</h3>
+          <ul className="mt-6 space-y-5">
+            {milestones.map((m, i) => (
+              <li key={m.label}>
+                <div className="mb-1.5 flex justify-between text-xs">
+                  <span className="font-medium text-ink-soft">{m.label}</span>
+                  <span className="font-mono font-semibold text-cobalt">{m.current}/{m.target}</span>
+                </div>
+                <MeterFill value={m.current} max={m.target} tone={i === 1 ? "amber" : "cobalt"} label={m.label} />
+              </li>
+            ))}
+          </ul>
+        </BentoCard>
+      </motion.div>
+    </section>
+  );
+}

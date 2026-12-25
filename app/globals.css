@@ -1,0 +1,184 @@
+@import "tailwindcss";
+
+/* Scenes that hold still while you scroll through them: only on screens with room for it. */
+@custom-variant pin (@media (min-width: 64rem) and (min-height: 38rem) and (prefers-reduced-motion: no-preference));
+@custom-variant wide {
+  @media (min-width: 64rem), (orientation: landscape) {
+    @slot;
+  }
+}
+
+/* ─────────── Luminous light theme tokens (Tailwind v4 CSS-first config) ─────────── */
+@theme {
+  --color-canvas: #f6f9fc;
+  --color-ink: #0b1a2c;
+  --color-ink-soft: #3b4c63;
+  --color-ink-muted: #5b6b80;
+  --color-cobalt: #00629b;
+  --color-cobalt-600: #005184;
+  --color-cobalt-50: #e6f1f8;
+  --color-azure: #0284c7;
+  --color-azure-50: #e0f2fe;
+  --color-amber: #d97706;
+  --color-gold: #f59e0b;
+  --color-amber-50: #fef3e2;
+  --color-success: #047857;
+  --color-danger: #b42318;
+  --color-line: rgb(11 26 44 / 0.08);
+
+  --font-display: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
+
+  --radius-xl: 1rem;
+  --radius-2xl: 1.25rem;
+  --radius-3xl: 1.75rem;
+
+  --shadow-glass: 0 1px 0 rgb(255 255 255 / 0.9) inset, 0 8px 24px -12px rgb(0 98 155 / 0.18);
+  --shadow-lift: 0 1px 0 rgb(255 255 255 / 0.9) inset, 0 24px 48px -20px rgb(0 98 155 / 0.35);
+
+  --animate-shimmer: shimmer 2.4s ease-in-out infinite;
+  @keyframes shimmer {
+    0% { transform: translateX(-120%); }
+    60%, 100% { transform: translateX(220%); }
+  }
+  --animate-marquee: marquee 38s linear infinite;
+  @keyframes marquee {
+    to { transform: translate3d(-50%, 0, 0); }
+  }
+  --animate-nudge: nudge 1.8s ease-in-out infinite;
+  @keyframes nudge {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(6px); }
+  }
+}
+
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+  html {
+    background: var(--color-canvas);
+    color: var(--color-ink);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    scrollbar-color: rgb(0 98 155 / 0.35) transparent;
+  }
+  body {
+    font-family: var(--font-sans);
+    min-height: 100dvh;
+    overflow-x: clip;
+  }
+  ::selection {
+    background: rgb(217 119 6 / 0.25);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-azure);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty; /* no lone word on the last line */
+  }
+  button:not(:disabled), [role="button"] {
+    cursor: pointer;
+  }
+}
+
+/* Lenis recommended styles */
+html.lenis, html.lenis body { height: auto; }
+.lenis:not(.lenis-autoToggle).lenis-stopped { overflow: clip; }
+.lenis [data-lenis-prevent] { overscroll-behavior: contain; }
+.lenis.lenis-smooth iframe { pointer-events: none; }
+
+/* Page transitions (components/layout/PageTransition.tsx) */
+[data-fade] {
+  transition: opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1), translate 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+html[data-page="out"] [data-fade] {
+  opacity: 0;
+  translate: 0 -18px;
+  transition-duration: 0.22s;
+}
+html[data-page="in"] [data-fade] {
+  opacity: 0;
+  translate: 0 26px;
+  transition: none;
+}
+
+/* Write only the standard backdrop-filter here: the build adds the -webkit- one, and drops both if you add it by hand. */
+@utility glass {
+  background: rgb(255 255 255 / 0.76);
+  backdrop-filter: blur(18px) saturate(1.5);
+  border: 1px solid rgb(255 255 255 / 0.9);
+  box-shadow: var(--shadow-glass), 0 0 0 1px rgb(0 98 155 / 0.06);
+  /* Slower machines (GlobalSceneCanvas decides) swap blur for a more solid white. */
+  html[data-glass="plain"] & {
+    background: rgb(255 255 255 / 0.93);
+    backdrop-filter: none;
+  }
+}
+
+@utility glass-strong {
+  background: rgb(255 255 255 / 0.88);
+  backdrop-filter: blur(22px) saturate(1.5);
+  border: 1px solid rgb(255 255 255 / 0.95);
+  box-shadow: var(--shadow-glass), 0 0 0 1px rgb(0 98 155 / 0.08);
+  html[data-glass="plain"] & {
+    background: rgb(255 255 255 / 0.97);
+    backdrop-filter: none;
+  }
+}
+
+@utility text-gradient {
+  background: linear-gradient(100deg, var(--color-cobalt) 10%, var(--color-azure) 55%, var(--color-amber) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Page-coloured glow behind text that sits over the bead swarm. */
+@utility halo {
+  position: relative;
+  isolation: isolate;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: var(--halo-top, 0.75rem) 0.75rem 0.75rem;
+    z-index: -1;
+    pointer-events: none;
+    border-radius: 2rem;
+    background: rgb(246 249 252 / 0.84);
+    box-shadow: 0 0 2.6rem 2.4rem rgb(246 249 252 / 0.84); /* a shadow, so it never widens the page */
+  }
+}
+
+/* A ticket with two bites taken out of it where the stub tears off. --cut = size of the stub. */
+@utility stub-below {
+  --bite: 1.05rem;
+  mask:
+    radial-gradient(circle var(--bite) at 0 calc(100% - var(--cut)), transparent 97%, #000) intersect,
+    radial-gradient(circle var(--bite) at 100% calc(100% - var(--cut)), transparent 97%, #000);
+}
+@utility stub-right {
+  --bite: 1.05rem;
+  mask:
+    radial-gradient(circle var(--bite) at calc(100% - var(--cut)) 0, transparent 97%, #000) intersect,
+    radial-gradient(circle var(--bite) at calc(100% - var(--cut)) 100%, transparent 97%, #000);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+  [data-fade] {
+    transition: none;
+  }
+}

@@ -1,0 +1,11 @@
+Put team photos in this folder.
+
+Easiest way: run the site with  npm run dev , open the Team page and press
+"Upload photo" on a card. The picture is saved here automatically.
+
+Or by hand: drop the picture here, then open data/chapter.ts and, next to the
+person's name, write the photo like this:
+
+  photo: "/team/the-file.jpg"
+
+Square pictures of about 600 x 600 pixels look best.
